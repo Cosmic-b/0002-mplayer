@@ -21,17 +21,34 @@ let totalRotation = 0;
 let totalRotationVol = 0;
 
 audio.volume = 0.75;
-audio.src = 'default.mp3'
+audio.src = 'default.mp3';
+
+// Helper function to get coordinates from both mouse and touch events
+function getEventCoordinates(e) {
+    if (e.touches) {
+        // Touch event
+        return {
+            clientX: e.touches[0].clientX,
+            clientY: e.touches[0].clientY
+        };
+    }
+    // Mouse event
+    return {
+        clientX: e.clientX,
+        clientY: e.clientY
+    };
+}
 
 function getAngleFromCenter(e, w) {
+    const coords = getEventCoordinates(e);
     const rect = w.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    return Math.atan2(e.clientY - centerY, e.clientX - centerX) * (180 / Math.PI);
-};
+    return Math.atan2(coords.clientY - centerY, coords.clientX - centerX) * (180 / Math.PI);
+}
 
-function timeControlmove (e) {
-        if (isDraggingTime) {
+function timeControlMove(e) {
+    if (isDraggingTime) {
         const currentAngle = getAngleFromCenter(e, wheelTime);
         let deltaAngle = currentAngle - startAngle;
         
@@ -55,7 +72,8 @@ function timeControlmove (e) {
             const secs = Math.floor(audio.currentTime % 60);
             trackTime.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
         }
-    };
+    }
+    
     if (isDraggingVol) {
         const currentAngle = getAngleFromCenter(e, wheelVol);
         let deltaAngle = currentAngle - startAngleVol;
@@ -73,11 +91,11 @@ function timeControlmove (e) {
         if (progress < 0) progress += 1;
         progress = Math.max(0, Math.min(1, progress));
         audio.volume = progress;
-    };   
-};
+    }
+}
 
-function cursorUp () {
-        if (isDraggingTime) {
+function cursorUp(e) {
+    if (isDraggingTime) {
         isDraggingTime = false;
         currentRotation = currentRotation % 360;
         if (currentRotation < 0) currentRotation += 360;
@@ -87,45 +105,51 @@ function cursorUp () {
             audio.play();
             playBtn.innerHTML = pauseSvg;
         }
-    };
+    }
+    
     if (isDraggingVol) {
         isDraggingVol = false;
         currentRotationVol = currentRotationVol % 360;
         if (currentRotationVol < 0) currentRotationVol += 360;
-        wheelVol.style.transform = `rotate(${currentRotationVol}deg)`;  
-    }  
-};
+        wheelVol.style.transform = `rotate(${currentRotationVol}deg)`;
+    }
+}
 
-function cursorDown (e) {
+function cursorDown(e) {
     isDraggingTime = true;
     startAngle = getAngleFromCenter(e, wheelTime);
     audio.pause();
     playBtn.innerHTML = playSvg;
-};
+}
 
+function volumeDown(e) {
+    isDraggingVol = true;
+    startAngleVol = getAngleFromCenter(e, wheelVol);
+}
 
-
-inputBtn.addEventListener('click', function(){
+// Input file handlers
+inputBtn.addEventListener('click', function() {
     inputFile.click();
 });
 
-inputFile.addEventListener('change', function(){
+inputFile.addEventListener('change', function() {
     const file = inputFile.files[0];
     if (file) {
         const url = URL.createObjectURL(file);
         audio.src = url;
         trackName.textContent = file.name;
-        audio.load();        
+        audio.load();
     }
 });
 
+// Audio event handlers
 audio.addEventListener('loadedmetadata', function() {
     const mins = Math.floor(audio.duration / 60);
     const secs = Math.floor(audio.duration % 60);
     trackLength.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
 });
 
-playBtn.addEventListener('click', function(){
+playBtn.addEventListener('click', function() {
     if (audio.paused) {
         audio.play();
         playBtn.innerHTML = pauseSvg;
@@ -147,42 +171,44 @@ audio.addEventListener('timeupdate', function() {
     }
 });
 
-
-wheelTime.addEventListener('mousedown', function(e) {
-    cursorDown(e)
-});
-
+// Time wheel events (Mouse + Touch)
+wheelTime.addEventListener('mousedown', cursorDown);
 wheelTime.addEventListener('touchstart', function(e) {
     cursorDown(e);
     e.preventDefault();
 });
 
-document.addEventListener('mousemove', function(e) {
-    timeControlmove(e);
+// Volume wheel events (Mouse + Touch) - FIXED
+wheelVol.addEventListener('mousedown', volumeDown);
+wheelVol.addEventListener('touchstart', function(e) {
+    volumeDown(e);
+    e.preventDefault();
 });
 
+// Global move events (Mouse + Touch)
+document.addEventListener('mousemove', timeControlMove);
 document.addEventListener('touchmove', function(e) {
-    timeControlmove(e);
+    timeControlMove(e);
+    e.preventDefault(); // Prevent scrolling while dragging
 });
 
-document.addEventListener('mouseup', function() {
-    cursorUp();
+// Global up events (Mouse + Touch)
+document.addEventListener('mouseup', cursorUp);
+document.addEventListener('touchend', function(e) {
+    cursorUp(e);
 });
 
-document.addEventListener('touchend', function() {
-    cursorUp();
-});
-
+// Prevent drag on wheels
 wheelTime.addEventListener('dragstart', function(e) {
     e.preventDefault();
 });
 
-wheelVol.addEventListener('mousedown', function(e) {
-    isDraggingVol = true;
-    startAngleVol = getAngleFromCenter(e, wheelVol);
+wheelVol.addEventListener('dragstart', function(e) {
+    e.preventDefault();
 });
 
-wheelVol.addEventListener('touchend', function(e) {
-    isDraggingVol = true;
-    startAngleVol = getAngleFromCenter(e, wheelVol);
-});
+// Initialize volume wheel rotation to match initial volume
+const initialVolumeRotation = audio.volume * 360;
+currentRotationVol = initialVolumeRotation;
+totalRotationVol = initialVolumeRotation;
+wheelVol.style.transform = `rotate(${initialVolumeRotation}deg)`;

@@ -23,6 +23,88 @@ let totalRotationVol = 0;
 audio.volume = 0.75;
 audio.src = 'default.mp3'
 
+function getAngleFromCenter(e, w) {
+    const rect = w.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    return Math.atan2(e.clientY - centerY, e.clientX - centerX) * (180 / Math.PI);
+};
+
+function timeControlmove (e) {
+        if (isDraggingTime) {
+        const currentAngle = getAngleFromCenter(e, wheelTime);
+        let deltaAngle = currentAngle - startAngle;
+        
+        if (deltaAngle > 180) deltaAngle -= 360;
+        if (deltaAngle < -180) deltaAngle += 360;
+        
+        totalRotation += deltaAngle;
+        currentRotation += deltaAngle;
+        startAngle = currentAngle;
+        
+        wheelTime.style.transform = `rotate(${currentRotation}deg)`;
+        
+        let progress = (totalRotation % 360) / 360;
+        if (progress < 0) progress += 1;
+        progress = Math.max(0, Math.min(1, progress));
+        
+        if (!isNaN(audio.duration) && audio.duration > 0) {
+            audio.currentTime = progress * audio.duration;
+            
+            const mins = Math.floor(audio.currentTime / 60);
+            const secs = Math.floor(audio.currentTime % 60);
+            trackTime.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+    };
+    if (isDraggingVol) {
+        const currentAngle = getAngleFromCenter(e, wheelVol);
+        let deltaAngle = currentAngle - startAngleVol;
+        
+        if (deltaAngle > 180) deltaAngle -= 360;
+        if (deltaAngle < -180) deltaAngle += 360;
+        
+        totalRotationVol += deltaAngle;
+        currentRotationVol += deltaAngle;
+        startAngleVol = currentAngle;
+        
+        wheelVol.style.transform = `rotate(${currentRotationVol}deg)`;
+        
+        let progress = (totalRotationVol % 360) / 360;
+        if (progress < 0) progress += 1;
+        progress = Math.max(0, Math.min(1, progress));
+        audio.volume = progress;
+    };   
+};
+
+function cursorUp () {
+        if (isDraggingTime) {
+        isDraggingTime = false;
+        currentRotation = currentRotation % 360;
+        if (currentRotation < 0) currentRotation += 360;
+        wheelTime.style.transform = `rotate(${currentRotation}deg)`;
+        
+        if (!audio.paused) {
+            audio.play();
+            playBtn.innerHTML = pauseSvg;
+        }
+    };
+    if (isDraggingVol) {
+        isDraggingVol = false;
+        currentRotationVol = currentRotationVol % 360;
+        if (currentRotationVol < 0) currentRotationVol += 360;
+        wheelVol.style.transform = `rotate(${currentRotationVol}deg)`;  
+    }  
+};
+
+function cursorDown (e) {
+    isDraggingTime = true;
+    startAngle = getAngleFromCenter(e, wheelTime);
+    audio.pause();
+    playBtn.innerHTML = playSvg;
+};
+
+
+
 inputBtn.addEventListener('click', function(){
     inputFile.click();
 });
@@ -65,85 +147,30 @@ audio.addEventListener('timeupdate', function() {
     }
 });
 
-function getAngleFromCenter(e, w) {
-    const rect = w.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    return Math.atan2(e.clientY - centerY, e.clientX - centerX) * (180 / Math.PI);
-}
 
 wheelTime.addEventListener('mousedown', function(e) {
-    isDraggingTime = true;
-    startAngle = getAngleFromCenter(e, wheelTime);
-    audio.pause();
-    playBtn.innerHTML = playSvg;
+    cursorDown(e)
+});
+
+wheelTime.addEventListener('touchstart', function(e) {
+    cursorDown(e);
+    e.preventDefault();
 });
 
 document.addEventListener('mousemove', function(e) {
-    if (isDraggingTime) {
-        const currentAngle = getAngleFromCenter(e, wheelTime);
-        let deltaAngle = currentAngle - startAngle;
-        
-        if (deltaAngle > 180) deltaAngle -= 360;
-        if (deltaAngle < -180) deltaAngle += 360;
-        
-        totalRotation += deltaAngle;
-        currentRotation += deltaAngle;
-        startAngle = currentAngle;
-        
-        wheelTime.style.transform = `rotate(${currentRotation}deg)`;
-        
-        let progress = (totalRotation % 360) / 360;
-        if (progress < 0) progress += 1;
-        progress = Math.max(0, Math.min(1, progress));
-        
-        if (!isNaN(audio.duration) && audio.duration > 0) {
-            audio.currentTime = progress * audio.duration;
-            
-            const mins = Math.floor(audio.currentTime / 60);
-            const secs = Math.floor(audio.currentTime % 60);
-            trackTime.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
-        }
-    };
-    if (isDraggingVol) {
-        const currentAngle = getAngleFromCenter(e, wheelVol);
-        let deltaAngle = currentAngle - startAngleVol;
-        
-        if (deltaAngle > 180) deltaAngle -= 360;
-        if (deltaAngle < -180) deltaAngle += 360;
-        
-        totalRotationVol += deltaAngle;
-        currentRotationVol += deltaAngle;
-        startAngleVol = currentAngle;
-        
-        wheelVol.style.transform = `rotate(${currentRotationVol}deg)`;
-        
-        let progress = (totalRotationVol % 360) / 360;
-        if (progress < 0) progress += 1;
-        progress = Math.max(0, Math.min(1, progress));
-        audio.volume = progress;
-    };    
+    timeControlmove(e);
+});
 
+document.addEventListener('touchmove', function(e) {
+    timeControlmove(e);
 });
 
 document.addEventListener('mouseup', function() {
-    if (isDraggingTime) {
-        isDraggingTime = false;
-        currentRotation = currentRotation % 360;
-        if (currentRotation < 0) currentRotation += 360;
-        wheelTime.style.transform = `rotate(${currentRotation}deg)`;
-        
-        if (!audio.paused) {
-            audio.play();
-            playBtn.innerHTML = pauseSvg;
-        }
-    };
-    if (isDraggingVol) {
-        isDraggingVol = false;
-        currentRotationVol = currentRotationVol % 360;
-        if (currentRotationVol < 0) currentRotationVol += 360;
-        wheelVol.style.transform = `rotate(${currentRotationVol}deg)`;  
-    }  
+    cursorUp();
+});
+
+document.addEventListener('touchend', function() {
+    cursorUp();
 });
 
 wheelTime.addEventListener('dragstart', function(e) {
@@ -151,6 +178,11 @@ wheelTime.addEventListener('dragstart', function(e) {
 });
 
 wheelVol.addEventListener('mousedown', function(e) {
+    isDraggingVol = true;
+    startAngleVol = getAngleFromCenter(e, wheelVol);
+});
+
+wheelVol.addEventListener('touchend', function(e) {
     isDraggingVol = true;
     startAngleVol = getAngleFromCenter(e, wheelVol);
 });

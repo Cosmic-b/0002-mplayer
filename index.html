@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>0002-mplayer</title>
+</head>
+<body>
+    <div class="player">
+        <div class="top">
+            <button id="wheel-time">
+                <label id="track-time">0:00</label>
+                <label id="track-length">0:00</label>
+                just more cosmic.
+            </button>
+        </div>
+        <div class="panel">
+            <div class="panel-left">
+                <label id="name-label">default.mp3 (click to open new file)</label>
+                <span class="panel-btns">
+                    <button id="play" class="control">
+                        <svg width="30" height="30" viewBox="0 0 24 24">
+                            <polygon points="5,3 19,12 5,21" fill="white"/>
+                        </svg>
+                    </button>
+                    <button id="input-btn" class="control">
+                        <svg width="24" height="24" viewBox="0 0 24 24">
+                            <path d="M22 19c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h5l2 3h9c1.1 0 2 .9 2 2v11z" fill="white"/>
+                        </svg>
+                    </button>
+                </span>
+            </div>
+            <span class="vol-sec">        
+                _<button id="wheel-vol">__volume.</button>
+            </span>
+        </div>
+    </div>
+    <input type="file" class="hidden" id="input-file">
+    <audio id="audio-player"></audio>
+    <script src="app.js"></script>
+</body>
